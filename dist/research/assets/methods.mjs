@@ -13,6 +13,13 @@ export const descriptionPresets=[
   {id:'custom',label:'Custom'},
 ];
 
+export const cropSelections=[
+  {id:'detail',label:'Important details'},
+  {id:'lost',label:'Details lost in the thumbnail'},
+];
+// A full description picks its own crops while it analyzes the image.
+export const selectsCrops=options=>options.includeReferences && !(options.includeDescription && options.preset==='full');
+
 // 'default' sends no size, so the model picks it.
 export const outputSizes=[
   {id:'default',label:'Model default'},
@@ -46,7 +53,7 @@ export function descriptionInstructions(options,fullPrompt) {
 }
 
 const defaults=(thumbnailBytes,includeDescription,preset,includeReferences)=>({
-  thumbnailBytes,includeDescription,preset,customPrompt:'',includeReferences,referenceBytes:3000,referenceCount:6,outputSize:'default',
+  thumbnailBytes,includeDescription,preset,customPrompt:'',includeReferences,referenceBytes:3000,referenceCount:6,cropSelection:'detail',outputSize:'default',
 });
 
 // Saved bit assignments are stable, even when the method's options are edited.
@@ -68,17 +75,18 @@ export function methodLabel(id,options) {
 
 export function methodOptions(value) {
   if (!value || typeof value!=='object' || Array.isArray(value)) return null;
-  // Experiments saved before this setting existed have no outputSize.
-  const {thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,outputSize='default'}=value;
+  // Experiments saved before these settings existed have no cropSelection or outputSize.
+  const {thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection='detail',outputSize='default'}=value;
   for (const [name,number] of Object.entries({thumbnailBytes,referenceBytes,referenceCount})) {
     const {min,max}=optionLimits[name];
     if (!Number.isInteger(number) || number<min || number>max) return null;
   }
   if (typeof includeDescription!=='boolean' || typeof includeReferences!=='boolean' ||
-      !descriptionPresets.some(item=>item.id===preset) || !outputSizes.some(item=>item.id===outputSize) || typeof customPrompt!=='string' ||
+      !descriptionPresets.some(item=>item.id===preset) || !outputSizes.some(item=>item.id===outputSize) ||
+      !cropSelections.some(item=>item.id===cropSelection) || typeof customPrompt!=='string' ||
       customPrompt.length>optionLimits.customPromptLength ||
       includeDescription && preset==='custom' && !customPrompt.trim()) return null;
-  return {thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,outputSize};
+  return {thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection,outputSize};
 }
 
 export function legacyExperiments(row) {
@@ -111,7 +119,7 @@ export function parseExperiments(payload) {
       throw Error(location+' has an unrecognized option. Use Export draft JSON to see all supported fields.');
     }
     const config=methodOptions({...newExperimentOptions,...options});
-    if (!config) throw Error(location+' has an invalid file budget, preset, custom prompt, crop count or output size.');
+    if (!config) throw Error(location+' has an invalid file budget, preset, custom prompt, crop count, crop selection or output size.');
     ids.add(id);
     return {id,name:name.trim(),enabled,options:config};
   });

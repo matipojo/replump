@@ -165,9 +165,9 @@ export async function makeExperiment(row,options,signal) {
     return result;
   }
 
-  async function detailCrops(method,signal) {
-    const {referenceCount,referenceBytes}=methodOptions[method];
-    const response=await modelRequest('regions',method,{original:source()},signal);
+  async function detailCrops(method,webp,signal) {
+    const {referenceCount,referenceBytes,cropSelection}=methodOptions[method];
+    const response=await modelRequest('regions',method,{original:source(),...(cropSelection==='lost'?{thumbnail:webp.data}:{})},signal);
     const text=responseText(response.choices?.[0]?.message?.content).trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
     let regions;
     try { regions=JSON.parse(text); } catch { throw Error('The analysis model returned unreadable crop coordinates.'); }
@@ -192,7 +192,7 @@ export async function makeExperiment(row,options,signal) {
   }
 
   async function inputs(method,signal,progress) {
-    const {thumbnailBytes,includeDescription,preset,includeReferences,referenceBytes,referenceCount}=methodOptions[method];
+    const {thumbnailBytes,includeDescription,preset,includeReferences,referenceBytes,referenceCount,cropSelection}=methodOptions[method];
     const fullDescription=includeDescription && preset==='full';
     progress('Compressing '+thumbnailBytes/1000+' KB WebP');
     const compressed=await getWebp(thumbnailBytes,signal);
@@ -218,10 +218,10 @@ export async function makeExperiment(row,options,signal) {
     }
     if (includeReferences) {
       const crops=row.derived.crops ??= {};
-      const budget=[thumbnailBytes,referenceBytes,referenceCount].join(':');
+      const budget=[thumbnailBytes,referenceBytes,referenceCount,cropSelection].join(':');
       if (!crops[budget]) {
         progress('Selecting detail crops');
-        crops[budget]=await detailCrops(method,signal);
+        crops[budget]=await detailCrops(method,webp,signal);
       }
       references=crops[budget];
     }

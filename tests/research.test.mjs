@@ -97,6 +97,21 @@ test('saved presets and reference switches are independent, with stale run optio
   assert.equal(body.messages[0].content.filter(part=>part.type==='text').length,1);
 });
 
+test('lost-detail crop selection compares the original with the thumbnail',async()=>{
+  const thumbnail='data:image/webp;base64,'+(await demoWebp()).toString('base64');
+  const original='data:image/png;base64,AAAA';
+  const method='webp-text-crops';
+  const settings={...defaults[method],cropSelection:'lost'};
+  const regions=(payload,options=settings)=>invoke(method,'regions',payload,{saved:{[method]:options}}).messages[0].content;
+  const content=regions({original,thumbnail});
+  assert.deepEqual(content.filter(part=>part.type==='image_url').map(part=>part.image_url.url),[original,thumbnail]);
+  assert.match(content[0].text,/one to 6 crops/);
+  assert.throws(()=>regions({original}),/Invalid thumbnail/);
+  assert.equal(regions({original,thumbnail},defaults[method]).filter(part=>part.type==='image_url').length,1);
+  const {cropSelection,...older}=defaults[method];
+  assert.equal(parseExperiments([{name:'Saved earlier',options:older}])[0].options.cropSelection,'detail');
+});
+
 test('an output size is requested only when an experiment sets one',async()=>{
   const webp='data:image/webp;base64,'+(await demoWebp()).toString('base64');
   const method='webp-25';
