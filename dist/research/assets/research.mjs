@@ -11,13 +11,18 @@ import {faceDetails,textDetails,percent} from './region-results.mjs';
 import {renderResearchReport} from './report.mjs';
 import {publishRunEvents} from './run-events.mjs';
 import {loadExperiments} from './storage.mjs';
+import {addCost,deleteRun,newCosts,readFile,readRun,saveRun} from './run-store.mjs';
+import {runDrawer} from './run-drawer.mjs';
 
 const $=id=>document.getElementById(id);
 const label=id=>runOptions.labels[id];
 const size=value=>value>=1000?(value/1000).toFixed(2)+' KB':value+' B';
 const dimensions=image=>image.width+' × '+image.height;
 let experiments=[], enabled=[], catalog=[], rows=[], runMethods=[], runOptions=null, controller=null;
+let costs=null, storedFiles=new Set(), saving=Promise.resolve();
 let loading=false, starting=false, preparing=false, prepared=false, exporting=false;
+const activeRunKey='raisin:research:active-run';
+const drawer=runDrawer({onOpen:openRun,onDelete:removeRun,onNew:newRun});
 const needsAnalysis=()=>enabled.some(({options})=>options.includeDescription || options.includeReferences);
 const needsWork=result=>!result.score || !result.evaluation?.complete ||
   Boolean(result.evaluation.faceError || result.evaluation.textError);
@@ -46,6 +51,7 @@ function refreshControls() {
   $('analysis').disabled=busy || !needsAnalysisModel || !catalog.length;
   $('generation').disabled=busy || !catalog.length;
   $('export-report').disabled=busy || !runOptions || !rows.some(row=>row.results.length);
+  drawer.state(runOptions?.runId ?? '',preparing || starting || exporting || Boolean(controller));
 }
 
 function refreshSettings() {
@@ -196,7 +202,11 @@ function drawRow(row) {
       }
       if (result.input) data.append(inputDetails(result.input));
       if (result.evaluation?.complete) {
-        const redraw=()=>{drawRow(row);drawAggregate()};
+        const redraw=()=>{
+          drawRow(row);
+          drawAggregate();
+          if (!controller) saveProgress().catch(error=>runStatus(error.message,true));
+        };
         const face=faceDetails(row,result,redraw);
         const text=textDetails(row,result);
         if (face) data.append(face);
@@ -282,6 +292,126 @@ function clearResults(row) {
   row.derived={};
 }
 
+class SaveError extends Error {}
+
+function runStatus(message,error=false) {
+  $('run-status').textContent=message;
+  $('run-status').classList.toggle('error',error);
+}
+
+function rememberRun(id) {
+  try { id?sessionStorage.setItem(activeRunKey,id):sessionStorage.removeItem(activeRunKey); }
+  catch { /* The run is still available from the Runs list. */ }
+}
+
+function saveProgress(status=runOptions.status) {
+  runOptions.status=status;
+  const {runId:id,startedAt,status:_,...run}=runOptions;
+  const files=[];
+  const fileName=(name,file)=>{
+    if (!storedFiles.has(name)) files.push({name,file});
+    return name;
+  };
+  const record=structuredClone({id,createdAt:Date.parse(startedAt),status,run:{...run,startedAt},costs,
+    rows:rows.map(({file,dimensions,annotations,derived,error,results},index)=>({
+      name:file.name,file:fileName('original-'+index,file),dimensions,annotations,derived,error,
+      results:results.map(({file,output,reviewing,...result})=>({...result,
+        ...(file?{file:fileName('output-'+index+'-'+result.method,file)}:{}),
+        ...(output?{output:{bytes:output.bytes,width:output.width,height:output.height}}:{})})),
+    })),
+  });
+  const stored=storedFiles;
+  saving=saving.catch(()=>{}).then(async()=>{
+    try {
+      await saveRun(record,files);
+    } catch (error) {
+      throw new SaveError('This run could not be saved in this browser: '+error.message);
+    }
+    for (const {name} of files) stored.add(name);
+    void drawer.refresh();
+  });
+  return saving;
+}
+
+function clearRows() {
+  for (const row of rows) {
+    clearResults(row);
+    URL.revokeObjectURL(row.original);
+  }
+  rows=[];
+  $('reviews').replaceChildren();
+  $('results').replaceChildren();
+  $('outcome').hidden=true;
+  $('report-status').textContent='';
+  runStatus('');
+  runOptions=null;
+  rememberRun('');
+}
+
+function addRow({file,annotations,issues=[],...saved}) {
+  const original=URL.createObjectURL(file);
+  const row={derived:{},results:[],...saved,file,original,annotations,element:node('section','panel image-row')};
+  const review=node('details','original-review');
+  review.open=!rows.length;
+  review.append(node('summary','',file.name));
+  for (const issue of issues) review.append(node('p','error',issue));
+  row.editor=annotationEditor(original,annotations);
+  review.append(row.editor);
+  $('reviews').append(review);
+  rows.push(row);
+}
+
+function newRun() {
+  clearRows();
+  prepared=false;
+  $('images').value='';
+  $('images').onchange();
+  status('');
+}
+
+async function openRun(id) {
+  if (id===runOptions?.runId) return;
+  preparing=true;
+  refreshControls();
+  try {
+    const record=await readRun(id);
+    if (!record) throw Error('This run is no longer saved in this browser.');
+    const restored=await Promise.all(record.rows.map(async row=>({...row,file:await readFile(id,row.file),
+      results:await Promise.all(row.results.map(async result=>result.file?{...result,file:await readFile(id,result.file)}:result))})));
+    newRun();
+    runOptions={...record.run,runId:id,status:record.status};
+    runMethods=runOptions.enabled;
+    costs=record.costs;
+    storedFiles=new Set(record.rows.flatMap(row=>[row.file,...row.results.map(result=>result.file).filter(Boolean)]));
+    for (const row of restored) {
+      for (const result of row.results) {
+        if (result.output) result.output.url=URL.createObjectURL(result.file);
+        if (!result.score && !result.error) result.progress='Not finished';
+      }
+      addRow(row);
+    }
+    prepared=true;
+    $('review-panel').hidden=false;
+    $('selection').textContent=rows.length===1?rows[0].file.name:rows.length+' images from this run';
+    showResults();
+    const results=rows.flatMap(row=>row.results);
+    runStatus(results.filter(result=>result.score).length+' of '+results.length+' reconstructions scored for the whole image.');
+    rememberRun(id);
+    $('outcome').scrollIntoView({block:'start'});
+  } catch (error) {
+    status('Unable to open the run: '+error.message,true);
+  } finally {
+    preparing=false;
+    refreshControls();
+  }
+}
+
+async function removeRun(id) {
+  await saving.catch(()=>{});
+  await deleteRun(id);
+  if (id===runOptions?.runId) newRun();
+}
+
 async function reviewOriginals() {
   if (prepared) {
     $('review-panel').scrollIntoView({block:'start',behavior:'smooth'});
@@ -291,35 +421,22 @@ async function reviewOriginals() {
   prepared=false;
   refreshControls();
   const files=Array.from($('images').files);
-  for (const row of rows) {
-    clearResults(row);
-    URL.revokeObjectURL(row.original);
-  }
-  rows=[];
-  $('reviews').replaceChildren();
-  $('outcome').hidden=true;
+  clearRows();
   $('review-panel').hidden=false;
-  $('run-status').textContent='';
 
   try {
     for (const [index,file] of files.entries()) {
       status('Reviewing original '+(index+1)+' of '+files.length+'…');
-      const original=URL.createObjectURL(file);
+      const url=URL.createObjectURL(file);
       let annotations;
       try {
-        annotations=await inspectOriginal(original);
+        annotations=await inspectOriginal(url);
       } catch (error) {
         annotations={faces:[],text:[],issues:[error.message]};
+      } finally {
+        URL.revokeObjectURL(url);
       }
-      const row={file,original,annotations,derived:{},results:[],element:node('section','panel image-row')};
-      const review=node('details','original-review');
-      review.open=index===0;
-      review.append(node('summary','',file.name));
-      for (const issue of annotations.issues) review.append(node('p','error',issue));
-      row.editor=annotationEditor(original,annotations);
-      review.append(row.editor);
-      $('reviews').append(review);
-      rows.push(row);
+      addRow({file,annotations,issues:annotations.issues});
     }
     prepared=true;
     status('Review the regions below, then run the experiment.');
@@ -335,6 +452,10 @@ function startResults() {
     clearResults(row);
     row.results=runMethods.map(method=>({method}));
   }
+  showResults();
+}
+
+function showResults() {
   $('results').replaceChildren(...rows.map(row=>row.element));
   for (const row of rows) drawRow(row);
   $('outcome').hidden=false;
@@ -397,6 +518,7 @@ async function runRows() {
   const total=rows.length*runMethods.length;
   const completed=()=>rows.reduce((sum,row)=>sum+row.results.filter(result=>result.score).length,0);
   const {runId}=runOptions;
+  runOptions.status='running';
   publishRunEvents([{type:'run.started',runId,completed:completed(),total,status:'running'}]);
   const awaitingReview=result=>Boolean(result.evaluation?.face?.pairs.some(pair=>pair.review));
   let finalStatus='failed';
@@ -406,7 +528,7 @@ async function runRows() {
       signal.throwIfAborted();
       let experiment;
       try {
-        experiment=await makeExperiment(row,{...runOptions,key},signal);
+        experiment=await makeExperiment(row,{...runOptions,key,onCost:(kind,value)=>addCost(costs,kind,value)},signal);
         row.error='';
       } catch (error) {
         signal.throwIfAborted();
@@ -426,20 +548,29 @@ async function runRows() {
         result.error='';
         try {
           if (!result.score) {
-            result.input ??=await experiment.inputs(result.method,signal,progress);
+            if (!result.input) {
+              result.input=await experiment.inputs(result.method,signal,progress);
+              await saveProgress();
+            }
             signal.throwIfAborted();
-            if (!result.modelOutput) {
-              progress('Generating reconstruction');
-              result.modelOutput=await experiment.reconstruct(result.method,result.input,signal);
-              result.cost=result.modelOutput.cost;
+            if (!result.file) {
+              if (!result.modelOutput) {
+                progress('Generating reconstruction');
+                result.modelOutput=await experiment.reconstruct(result.method,result.input,signal);
+                result.cost=result.modelOutput.cost;
+              }
+              result.file=await experiment.receive(result.modelOutput.url);
+              delete result.modelOutput;
+              await saveProgress();
             }
             progress('Scoring whole image');
-            Object.assign(result,await experiment.score(result.modelOutput.url,signal));
-            delete result.modelOutput;
+            Object.assign(result,await experiment.score(result.file,signal));
           }
           progress('Scoring faces and text');
           await evaluateRegions(row,result,signal);
+          await saveProgress();
         } catch (error) {
+          if (error instanceof SaveError) throw error;
           if (signal.aborted) {
             result.progress='Stopped';
             throw signal.reason;
@@ -476,6 +607,7 @@ async function runRows() {
     if (!publishRunEvents(finish)) $('run-status').textContent+=' Run events could not be saved in this browser.';
     controller=null;
     refreshControls();
+    await saveProgress(finalStatus).catch(error=>runStatus(error.message,true));
   }
 }
 
@@ -512,6 +644,7 @@ $('experiment').onsubmit=async event=>{
     if (!imageModel || needsAnalysis() && !analysisModel) {
       throw Error('Select a compatible model before running.');
     }
+    const modelName=id=>catalog.find(model=>model.id===id)?.name ?? id;
     const textOutput=catalog.find(model=>model.id===imageModel)?.architecture?.output_modalities?.includes('text');
     const snapshot=structuredClone(experiments);
     runMethods=enabled.map(({id})=>id);
@@ -519,10 +652,16 @@ $('experiment').onsubmit=async event=>{
     const labels=Object.fromEntries(snapshot.map(({id,name},index)=>[
       id,snapshot.filter(item=>item.name===name).length===1?name:name+' · '+(index+1),
     ]));
-    runOptions={analysisModel,imageModel,textOutput,methodOptions,labels,experiments:snapshot,
+    runOptions={analysisModel,imageModel,analysisName:needsAnalysis()?modelName(analysisModel):'',imageName:modelName(imageModel),
+      status:'running',textOutput,methodOptions,labels,experiments:snapshot,
       enabled:[...runMethods],runId:crypto.randomUUID(),startedAt:new Date().toISOString()};
     $('report-status').textContent='';
+    costs=newCosts();
+    storedFiles=new Set();
     startResults();
+    void navigator.storage?.persist?.().catch(()=>{});
+    await saveProgress();
+    rememberRun(runOptions.runId);
     $('stop').disabled=false;
     await runRows();
   } catch (error) {
@@ -535,6 +674,8 @@ $('experiment').onsubmit=async event=>{
 
 try {
   refreshSettings();
+  const last=sessionStorage.getItem(activeRunKey);
+  if (last && await readRun(last)) await openRun(last);
   await loadModels();
 } catch (error) {
   status(error.message,true);

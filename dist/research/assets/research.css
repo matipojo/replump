@@ -177,3 +177,25 @@ legend { padding:0 0 .75rem }
 .run-events { list-style:none; padding:0; margin:0; display:grid; gap:.45rem }
 .run-events .run-event { padding:.65rem 0; border-bottom:1px solid var(--line); justify-content:space-between }
 @media(max-width:540px) { .experiment-primary { grid-template-columns:1fr } }
+
+/* Saved runs use the same drawer and cards as Sessions in the main app. */
+.runs-open { display:inline-flex; align-items:center; gap:.45rem; background:transparent }
+dialog.fullscreen-drawer { position:fixed; inset:0; margin:0; width:100vw; max-width:none; height:100dvh; max-height:none; padding:0; border:0; background:var(--background); color:var(--ink); overflow:auto }
+dialog.fullscreen-drawer[open] { animation:drawer-slide .23s cubic-bezier(.2,.65,.25,1) both }
+@keyframes drawer-slide { from { transform:translateX(-100%) } to { transform:none } }
+@media (prefers-reduced-motion:reduce) { dialog.fullscreen-drawer[open] { animation:none } }
+.history { width:min(100%,850px); min-height:100dvh; margin:0 auto; padding:20px 22px 25px; display:flex; flex-direction:column; gap:18px }
+.history-head { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:12px; padding:8px 0 12px; background:var(--background); border-bottom:1px solid var(--line) }
+.history-head h2 { flex:1; font-size:1.4rem }
+.icon-only { display:grid; place-items:center; width:44px; padding:0 }
+.history-list { flex:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:10px; align-content:start }
+.session-card { position:relative; display:flex; min-width:0; border:1px solid var(--line); border-radius:13px; background:var(--panel); overflow:hidden }
+.session-card:has(.session-item.active) { border-color:var(--accent); box-shadow:0 0 0 1px #c7b4ff33 }
+.session-item { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; text-align:start; border:0; border-radius:0; background:none; padding:16px; font-weight:400 }
+.session-item.active { background:#292238 }
+.session-item strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-inline-end:76px; margin-bottom:3px }
+.session-item small { overflow-wrap:anywhere }
+.session-item small b { color:var(--ink) }
+.session-item .session-total b { color:var(--teal) }
+.session-delete { position:absolute; right:10px; top:9px; min-height:36px; padding:6px 9px; font-size:.75rem; color:#f39d9d; background:#29212b; border-color:#503748 }
+@media (max-width:700px) { .runs-open span { display:none } }
