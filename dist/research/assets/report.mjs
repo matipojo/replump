@@ -1,4 +1,4 @@
-import {descriptionInstructions,descriptionPresets,outputNote,outputSizes} from './methods.mjs';
+import {cropSelections,descriptionInstructions,descriptionPresets,outputNote,outputSizes,selectsCrops} from './methods.mjs';
 import {datasetRanking,imageWinners} from './similarity.mjs';
 import {metricRanking,metricWinners} from './region-metrics.mjs';
 
@@ -77,6 +77,7 @@ function methodCards(run,fullPrompt) {
       '<dt>Thumbnail budget</dt><dd>'+esc(bytes(options.thumbnailBytes))+'</dd>'+
       '<dt>Description</dt><dd>'+esc(options.includeDescription?preset.label:'Off')+'</dd>'+
       '<dt>Reference crops</dt><dd>'+esc(crops)+'</dd>'+
+      (selectsCrops(options)?'<dt>Crop selection</dt><dd>'+esc((cropSelections.find(item=>item.id===options.cropSelection) ?? cropSelections[0]).label)+'</dd>':'')+
       '<dt>Output size</dt><dd>'+esc(outputSizes.find(item=>item.id===options.outputSize)?.label ?? outputSizes[0].label)+'</dd></dl>'+
       (prompt?'<h4>Description instructions</h4>'+excerpt(prompt):'')+'</section>';
   }).join('')+'</div>';

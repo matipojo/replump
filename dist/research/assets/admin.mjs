@@ -1,5 +1,5 @@
 import {defaultRecipeInstructions} from '../../image-recipe.mjs';
-import {descriptionPresets,descriptionInstructions,outputSizes,parseExperiments,newExperimentOptions,optionLimits} from './methods.mjs';
+import {cropSelections,descriptionPresets,descriptionInstructions,outputSizes,selectsCrops,parseExperiments,newExperimentOptions,optionLimits} from './methods.mjs';
 import {button,element} from './annotations.mjs';
 import {watchRunEvents} from './run-events.mjs';
 import {loadExperiments,saveExperiments} from './storage.mjs';
@@ -75,6 +75,8 @@ function card(experiment,{open=false}={}) {
   const referenceBytes=numberInput('referenceBytes',config.referenceBytes,1000);
   const referenceCount=numberInput('referenceCount',config.referenceCount);
   const preset=choice(descriptionPresets,config.preset);
+  const cropSelection=choice(cropSelections,config.cropSelection);
+  const selectionField=labeled('Crop selection',cropSelection);
   const outputSize=choice(outputSizes,config.outputSize);
   const customPrompt=element('textarea');
   customPrompt.rows=6;
@@ -95,7 +97,7 @@ function card(experiment,{open=false}={}) {
   const descriptionFields=element('div','setting-group');
   descriptionFields.append(labeled('Description preset',preset),customField,promptPreview);
   const referenceFields=element('div','setting-group reference-options');
-  referenceFields.append(labeled('Maximum size per crop (KB)',referenceBytes),labeled('Maximum crops',referenceCount));
+  referenceFields.append(labeled('Maximum size per crop (KB)',referenceBytes),labeled('Maximum crops',referenceCount),selectionField);
   const fields=element('div','experiment-fields');
   const main=element('div','experiment-primary');
   main.append(labeled('Experiment name',name),labeled('Thumbnail budget (KB)',thumbnailBytes));
@@ -141,7 +143,7 @@ function card(experiment,{open=false}={}) {
       includeReferences:references.checked,
       referenceBytes:referenceValue('referenceBytes',Math.round(referenceBytes.valueAsNumber*1000)),
       referenceCount:referenceValue('referenceCount',referenceCount.valueAsNumber),
-      outputSize:outputSize.value,
+      cropSelection:cropSelection.value,outputSize:outputSize.value,
     }};
   }
 
@@ -157,6 +159,7 @@ function card(experiment,{open=false}={}) {
     promptPreview.hidden=custom;
     if (!custom) presetText.textContent=descriptionInstructions(value().options,defaultRecipeInstructions);
     referenceFields.hidden=!references.checked;
+    selectionField.hidden=!selectsCrops(value().options);
     referenceBytes.disabled=referenceCount.disabled=!references.checked;
   }
 
