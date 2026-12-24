@@ -234,7 +234,7 @@ export async function makeExperiment(row,options,signal) {
     if (!/^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(url) && !/^https:\/\//.test(url)) {
       throw Error('The model returned an unsupported image format.');
     }
-    return url;
+    return {url,cost:response.usage?.cost};
   }
 
   async function score(url,signal) {

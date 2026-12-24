@@ -1,4 +1,4 @@
-import {descriptionInstructions,descriptionPresets} from './methods.mjs';
+import {descriptionInstructions,descriptionPresets,outputNote,outputSizes} from './methods.mjs';
 import {datasetRanking,imageWinners} from './similarity.mjs';
 import {metricRanking,metricWinners} from './region-metrics.mjs';
 
@@ -76,7 +76,8 @@ function methodCards(run,fullPrompt) {
       (run.enabled.includes(id)?'Enabled':'Disabled')+'</span></div><h3>'+esc(label(id,run))+'</h3><dl>'+
       '<dt>Thumbnail budget</dt><dd>'+esc(bytes(options.thumbnailBytes))+'</dd>'+
       '<dt>Description</dt><dd>'+esc(options.includeDescription?preset.label:'Off')+'</dd>'+
-      '<dt>Reference crops</dt><dd>'+esc(crops)+'</dd></dl>'+
+      '<dt>Reference crops</dt><dd>'+esc(crops)+'</dd>'+
+      '<dt>Output size</dt><dd>'+esc(outputSizes.find(item=>item.id===options.outputSize)?.label ?? outputSizes[0].label)+'</dd></dl>'+
       (prompt?'<h4>Description instructions</h4>'+excerpt(prompt):'')+'</section>';
   }).join('')+'</div>';
 }
@@ -126,7 +127,8 @@ function resultCard(result,run) {
   ].filter(([,value])=>Number.isFinite(value)).map(([name,value,format])=>
     '<div><dt>'+esc(name)+'</dt><dd>'+esc(format(value))+'</dd></div>'
   ).join('');
-  const summary=result.output?bytes(result.output.bytes)+' · '+dimensions(result.output):status;
+  const summary=result.output?bytes(result.output.bytes)+' · '+dimensions(result.output)+
+    outputNote(run.experiments.find(item=>item.id===result.method)?.options,result.cost):status;
   return '<article class="result"><h3>'+esc(label(result.method,run))+'</h3>'+
     figure(result.preview,'Reconstruction',summary)+
     '<p class="note">'+esc(status)+'</p>'+

@@ -1,7 +1,7 @@
 import {defaultModels,isRecentModel} from '../../sessions.mjs';
 import {isBatchVariant} from '../../model-pricing.mjs';
 import {defaultRecipeInstructions} from '../../image-recipe.mjs';
-import {countWords} from './methods.mjs';
+import {countWords,outputNote} from './methods.mjs';
 import {makeExperiment,requestModel,bytes,imageFrom,canvas} from './experiment.mjs';
 import {imageWinners,datasetRanking} from './similarity.mjs';
 import {annotationEditor,element as node} from './annotations.mjs';
@@ -191,7 +191,8 @@ function drawRow(row) {
         scores.append(node('span','', 'SSIM '+result.score.ssim.toFixed(4)),node('span','', 'ΔE OK '+result.score.deltaE.toFixed(2)));
         if (Number.isFinite(result.faceScore)) scores.append(node('span','','Faces '+percent(result.faceScore)));
         if (Number.isFinite(result.textScore)) scores.append(node('span','','CER '+percent(result.textScore)));
-        data.append(scores,node('p','note',size(result.output.bytes)+' output · '+dimensions(result.output)));
+        data.append(scores,node('p','note',size(result.output.bytes)+' output · '+dimensions(result.output)+
+          outputNote(runOptions.methodOptions[result.method],result.cost)));
       }
       if (result.input) data.append(inputDetails(result.input));
       if (result.evaluation?.complete) {
@@ -430,9 +431,10 @@ async function runRows() {
             if (!result.modelOutput) {
               progress('Generating reconstruction');
               result.modelOutput=await experiment.reconstruct(result.method,result.input,signal);
+              result.cost=result.modelOutput.cost;
             }
             progress('Scoring whole image');
-            Object.assign(result,await experiment.score(result.modelOutput,signal));
+            Object.assign(result,await experiment.score(result.modelOutput.url,signal));
             delete result.modelOutput;
           }
           progress('Scoring faces and text');

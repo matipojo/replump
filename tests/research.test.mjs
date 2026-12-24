@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {preparePixels,comparePixels,imageWinners,datasetRanking} from '../dist/research/assets/similarity.mjs';
-import {methods,limitPrompt,countWords} from '../dist/research/assets/methods.mjs';
+import {methods,limitPrompt,countWords,parseExperiments} from '../dist/research/assets/methods.mjs';
 import {buildModelRequest} from '../dist/research/assets/model-request.mjs';
 
 const defaults=Object.fromEntries(methods.map(method=>[method.id,method.defaults]));
@@ -95,6 +95,26 @@ test('saved presets and reference switches are independent, with stale run optio
   assert.match(run(text,'describe',{original}).messages[0].content,/NO_READABLE_TEXT/);
   const body=run(text,'reconstruct',{input:{...input,references:[]}});
   assert.equal(body.messages[0].content.filter(part=>part.type==='text').length,1);
+});
+
+test('an output size is requested only when an experiment sets one',async()=>{
+  const webp='data:image/webp;base64,'+(await demoWebp()).toString('base64');
+  const method='webp-25';
+  const request=(outputSize,dimensions)=>{
+    const settings={...defaults[method],outputSize};
+    return invoke(method,'reconstruct',{input:{prompt:'',webp,references:[],dimensions}},{saved:{[method]:settings}});
+  };
+  assert.ok(!('image_config' in request('default',{width:2040,height:1530})));
+  assert.deepEqual(request('2K',{width:2040,height:1530}).image_config,{image_size:'2K',aspect_ratio:'4:3'});
+  assert.deepEqual(request('4K',{width:1728,height:2304}).image_config,{image_size:'4K',aspect_ratio:'3:4'});
+  assert.deepEqual(request('1K',{width:1257,height:688}).image_config,{image_size:'1K',aspect_ratio:'16:9'});
+  assert.deepEqual({...request('2K',{width:4,height:3}),image_config:undefined},{...request('default',{width:4,height:3}),image_config:undefined});
+  assert.throws(()=>request('2K'),/do not match/);
+
+  const {outputSize,...older}=defaults[method];
+  assert.equal(parseExperiments([{name:'Saved earlier',options:older}])[0].options.outputSize,'default');
+  assert.equal(parseExperiments([{name:'Large',options:{outputSize:'2K'}}])[0].options.outputSize,'2K');
+  assert.throws(()=>parseExperiments([{name:'Bad',options:{outputSize:'3K'}}]),/output size/);
 });
 
 test('SSIM and perceptual color distance recognize identical images and color changes',()=>{
