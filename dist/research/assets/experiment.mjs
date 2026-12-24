@@ -130,7 +130,11 @@ export async function makeExperiment(row,options,signal) {
   const region=(box,limit)=>regionOf(image,box,limit);
   const encode=(box,name,cap)=>encodeReference({box,name,cap,region,canvas,blob:webp,dataURL});
   const {analysisModel,imageModel,textOutput,key,methodOptions}=options;
-  const modelRequest=(operation,method,body,signal,model=analysisModel)=>requestModel({operation,method,model,options:methodOptions[method],...body},key,signal);
+  async function modelRequest(operation,method,body,signal,model=analysisModel) {
+    const response=await requestModel({operation,method,model,options:methodOptions[method],...body},key,signal);
+    options.onCost(operation==='reconstruct'?'reconstruction':'analysis',response.usage?.cost);
+    return response;
+  }
   let analysisImage;
   const source=()=>analysisImage ??=region(undefined,1600).toDataURL('image/jpeg',.94);
 
@@ -237,11 +241,15 @@ export async function makeExperiment(row,options,signal) {
     return {url,cost:response.usage?.cost};
   }
 
-  async function score(url,signal) {
+  async function receive(url,signal) {
     const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
     if (!response.ok) throw Error('Could not read the reconstructed image.');
     const file=await response.blob();
     if (!/^image\/(?:png|jpeg|webp)$/.test(file.type)) throw Error('The model returned an unsupported image format.');
+    return file;
+  }
+
+  async function score(file,signal) {
     const local=URL.createObjectURL(file);
     try {
       const result=await imageFrom(local);
@@ -256,5 +264,5 @@ export async function makeExperiment(row,options,signal) {
     }
   }
 
-  return {inputs,reconstruct,score};
+  return {inputs,reconstruct,receive,score};
 }
