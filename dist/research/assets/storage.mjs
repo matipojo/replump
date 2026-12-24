@@ -7,7 +7,7 @@ const eventLimit=50;
 
 const comparison=(id,name,text,crops)=>({id,name,enabled:true,options:{
   thumbnailBytes:10000,includeDescription:text,preset:'text',customPrompt:'',
-  includeReferences:crops,referenceBytes:3000,referenceCount:6,
+  includeReferences:crops,referenceBytes:3000,referenceCount:6,outputSize:'default',
 }});
 
 export const defaultExperiments=()=>[

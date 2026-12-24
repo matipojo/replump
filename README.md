@@ -6,6 +6,7 @@ A static site with no server and no build step. It runs in the browser and calls
 
 - `dist/` – the published site
 - `dist/research/` – reconstruction experiments and their settings. Experiments and run events are saved in the browser that created them; use Experiment JSON in the settings page to move them.
+- Each experiment has an **Output size** setting (model default, 1K, 2K or 4K) in the settings page, also available as `outputSize` in Experiment JSON.
 - `scripts/build-lpips.py` – regenerates the LPIPS model used for face scoring
 - `tests/` – Node tests
 

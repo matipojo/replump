@@ -35,6 +35,18 @@ function validateCrops(crops,options) {
     crops.every(crop=>validReference(crop,options.referenceBytes) && crop.name!=='full.webp');
 }
 
+const validDimensions=value=>Boolean(value) && [value.width,value.height].every(n=>Number.isInteger(n) && n>0);
+
+const aspectRatios=['1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','16:9','21:9'];
+
+function closestAspectRatio({width,height}) {
+  const distance=ratio=>{
+    const [w,h]=ratio.split(':').map(Number);
+    return Math.abs(Math.log(width/height*h/w));
+  };
+  return aspectRatios.reduce((best,ratio)=>distance(ratio)<distance(best)?ratio:best);
+}
+
 function reconstruction(options,input,model,textOutput) {
   if (!input || typeof input.prompt!=='string') return null;
   const {dimensions,prompt,webp,references}=input;
@@ -43,9 +55,12 @@ function reconstruction(options,input,model,textOutput) {
   if (options.includeDescription && (prompt.length>60000 || options.preset!=='text' && !prompt.trim())) return null;
   if (options.includeDescription && options.preset==='short' && countWords(prompt)>WORD_LIMIT) return null;
 
+  const sized=options.outputSize!=='default';
+  if (sized && !validDimensions(dimensions)) return null;
+
   let content;
   if (options.includeDescription && options.preset==='full') {
-    if (!dimensions || ![dimensions.width,dimensions.height].every(n=>Number.isInteger(n) && n>0)) return null;
+    if (!validDimensions(dimensions)) return null;
     const thumbnail={name:'full.webp',box:{x:0,y:0,width:100,height:100},data:webp};
     content=recipeContent({dimensions:{width:dimensions.width,height:dimensions.height},prompt,references:[thumbnail,...references]});
   } else {
@@ -59,7 +74,8 @@ function reconstruction(options,input,model,textOutput) {
       content.push({type:'text',text:`Detail crop ${ref.name} at x=${x}%, y=${y}%, width=${width}%, height=${height}% of the full image.`},imagePart(ref.data));
     }
   }
-  return {model,messages:[{role:'user',content}],modalities:textOutput?['image','text']:['image']};
+  return {model,messages:[{role:'user',content}],modalities:textOutput?['image','text']:['image'],
+    ...(sized?{image_config:{image_size:options.outputSize,aspect_ratio:closestAspectRatio(dimensions)}}:{})};
 }
 
 function regionInstructions({referenceCount,thumbnailBytes}) {

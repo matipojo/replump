@@ -16,13 +16,13 @@ test('long prompts show the beginning, center and end even when returned as one 
 
 test('the portable report records the experiment settings, every result and escaped prompt excerpts',()=>{
   const prompt=Array.from({length:21},(_,i)=>'Private line '+(i+1)).join('\n');
-  const recipe={...newExperimentOptions,includeDescription:true,preset:'custom',customPrompt:prompt,thumbnailBytes:7800};
+  const recipe={...newExperimentOptions,includeDescription:true,preset:'custom',customPrompt:prompt,thumbnailBytes:7800,outputSize:'2K'};
   const run={enabled:['named-recipe'],experiments:[{id:'named-recipe',name:'Sign experiment',enabled:true,options:recipe}],
     labels:{'named-recipe':'Sign experiment'},
     startedAt:'2026-12-24T00:00:00.000Z',imageModel:'model/image',analysisModel:'model/analysis'};
   const preview='data:image/webp;base64,AAAA';
   const row={file:{name:'<img onerror=alert(1)>',size:54000},preview,dimensions:{width:500,height:600},
-    annotations:{faces:[],text:[]},results:[{method:'named-recipe',preview,score:{ssim:.84,deltaE:1.1},
+    annotations:{faces:[],text:[]},results:[{method:'named-recipe',preview,score:{ssim:.84,deltaE:1.1},cost:.0531,
       faceScore:.5,textScore:.25,output:{bytes:62000,width:500,height:600},
       input:{prompt:prompt.replace('Private line 1','<script>alert(1)</script>'),references:[],
         webp:{name:'full.webp',data:preview,bytes:5000,width:500,height:600}}}]};
@@ -40,4 +40,6 @@ test('the portable report records the experiment settings, every result and esca
   assert.match(html,/50\.0%/);
   assert.match(html,/25\.0%/);
   assert.match(html,/full\.webp/);
+  assert.match(html,/Output size<\/dt><dd>2K/);
+  assert.match(html,/500 × 600 · requested 2K · \$0\.0531/);
 });

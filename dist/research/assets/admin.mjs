@@ -1,5 +1,5 @@
 import {defaultRecipeInstructions} from '../../image-recipe.mjs';
-import {descriptionPresets,descriptionInstructions,parseExperiments,newExperimentOptions,optionLimits} from './methods.mjs';
+import {descriptionPresets,descriptionInstructions,outputSizes,parseExperiments,newExperimentOptions,optionLimits} from './methods.mjs';
 import {button,element} from './annotations.mjs';
 import {watchRunEvents} from './run-events.mjs';
 import {loadExperiments,saveExperiments} from './storage.mjs';
@@ -39,6 +39,17 @@ function numberInput(key,value,divisor=1) {
   return input;
 }
 
+function choice(items,value) {
+  const select=element('select');
+  for (const item of items) {
+    const option=element('option','',item.label);
+    option.value=item.id;
+    select.append(option);
+  }
+  select.value=value;
+  return select;
+}
+
 function updateOrder() {
   for (const [index,entry] of entries.entries()) {
     entry.up.disabled=index===0;
@@ -63,13 +74,8 @@ function card(experiment,{open=false}={}) {
   const thumbnailBytes=numberInput('thumbnailBytes',config.thumbnailBytes,1000);
   const referenceBytes=numberInput('referenceBytes',config.referenceBytes,1000);
   const referenceCount=numberInput('referenceCount',config.referenceCount);
-  const preset=element('select');
-  for (const item of descriptionPresets) {
-    const option=element('option','',item.label);
-    option.value=item.id;
-    preset.append(option);
-  }
-  preset.value=config.preset;
+  const preset=choice(descriptionPresets,config.preset);
+  const outputSize=choice(outputSizes,config.outputSize);
   const customPrompt=element('textarea');
   customPrompt.rows=6;
   customPrompt.maxLength=optionLimits.customPromptLength;
@@ -95,7 +101,8 @@ function card(experiment,{open=false}={}) {
   main.append(labeled('Experiment name',name),labeled('Thumbnail budget (KB)',thumbnailBytes));
   fields.append(main,labeled('Include in research runs',enabled,'setting-toggle'),
     labeled('Include a description',description,'setting-toggle'),descriptionFields,
-    labeled('Include reference crops',references,'setting-toggle'),referenceFields);
+    labeled('Include reference crops',references,'setting-toggle'),referenceFields,
+    labeled('Output size',outputSize));
   const controls=element('div','experiment-controls');
   const up=button('Move up',()=>move(-1)), down=button('Move down',()=>move(1));
   controls.append(up,down,button('Duplicate',()=>{
@@ -134,6 +141,7 @@ function card(experiment,{open=false}={}) {
       includeReferences:references.checked,
       referenceBytes:referenceValue('referenceBytes',Math.round(referenceBytes.valueAsNumber*1000)),
       referenceCount:referenceValue('referenceCount',referenceCount.valueAsNumber),
+      outputSize:outputSize.value,
     }};
   }
 
