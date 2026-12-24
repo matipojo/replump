@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Experiment settings | RePlump Research</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/research/assets/research.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/#/welcome" class="brand"><img src="/brand.svg" alt="" width="46" height="40">RePlump</a>
+    <nav aria-label="Research navigation"><a href="/research">Research</a><a href="/research/admin" aria-current="page">Experiment settings</a></nav>
+  </header>
+  <main class="wrap method-settings">
+    <header class="page-heading">
+      <h1>Research experiments</h1>
+      <p>Name and configure the experiments that run against each uploaded image. Each KB is 1,000 bytes.</p>
+    </header>
+    <section class="panel" aria-label="Configure experiments">
+      <form id="settings" novalidate>
+        <fieldset id="method-options" class="experiment-list" disabled>
+          <legend>Experiment list</legend>
+          <div class="actions"><button id="add-experiment" type="button">Add experiment</button></div>
+          <p id="empty-experiments" class="note" hidden>Add an experiment or import a configuration.</p>
+        </fieldset>
+        <div class="actions"><button id="save" type="submit" class="primary" disabled>Save experiments</button></div>
+      </form>
+      <p class="status" id="status" role="status" aria-live="polite">Loading experiments…</p>
+    </section>
+    <details class="panel settings-panel" id="json-panel">
+      <summary>Experiment JSON</summary>
+      <fieldset id="json-actions" disabled>
+        <label class="setting-field" for="settings-json"><span>Experiment configuration</span>
+          <textarea id="settings-json" rows="12" spellcheck="false" dir="ltr" placeholder='{"experiments":[{"name":"10 KB baseline","options":{"thumbnailBytes":10000}}]}'></textarea>
+        </label>
+        <div class="actions">
+          <button id="load-json" type="button">Load JSON into draft</button>
+          <button id="show-json" type="button">Export draft JSON</button>
+          <button id="download-json" type="button">Download JSON</button>
+          <button id="example-json" type="button">Show example</button>
+        </div>
+        <p class="note">Loading JSON replaces the editor draft. Save experiments to apply it to Research.</p>
+        <p class="status" id="json-status" role="status" aria-live="polite"></p>
+      </fieldset>
+    </details>
+    <details class="panel settings-panel" id="run-events">
+      <summary>Run events</summary>
+      <p class="status" id="events-status" role="status"></p>
+      <p class="note"><a href="/research/api/events" target="_blank" rel="noopener">Recent events as JSON</a></p>
+      <ol id="events-list" class="run-events"></ol>
+    </details>
+  </main>
+  <script type="module" src="/research/assets/admin.mjs"></script>
+</body>
+</html>

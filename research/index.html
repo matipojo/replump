@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Research | RePlump</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/research/assets/research.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/#/welcome" class="brand"><img src="/brand.svg" alt="" width="46" height="40">RePlump</a>
+    <nav aria-label="Research navigation"><a href="/research" aria-current="page">Research</a><a href="/research/admin">Experiment settings</a></nav>
+  </header>
+  <main class="wrap">
+    <header class="page-heading">
+      <h1>Reconstruction research</h1>
+      <p>Compare image structure, faces and text across the experiments enabled in settings.</p>
+    </header>
+    <section class="panel" aria-labelledby="setup-title">
+      <div class="panel-heading"><h2 id="setup-title">Set up a research run</h2><a href="/research/admin">Configure experiments</a></div>
+      <div class="enabled" id="enabled" aria-label="Enabled experiments"></div>
+      <form id="experiment">
+        <div class="controls">
+          <div class="upload">
+            <label for="images">Original images</label>
+            <input type="file" id="images" accept="image/*" multiple>
+            <small id="selection">Choose a single image or a dataset.</small>
+          </div>
+          <div class="models">
+            <label for="analysis">Analysis model</label>
+            <select id="analysis" disabled><option>Loading models…</option></select>
+            <label for="generation">Reconstruction model</label>
+            <select id="generation" disabled><option>Loading models…</option></select>
+          </div>
+        </div>
+        <p id="connection" class="note" hidden>Use your existing OpenRouter connection for model calls. <a href="/#/welcome/settings" target="_blank" rel="noopener">Open connection settings</a> and <button id="reload-models" type="button" class="link-button">reload models</button>.</p>
+        <div class="actions">
+          <button type="button" id="review" class="primary" disabled>Review originals</button>
+          <span class="note">Face detection and text recognition run in your browser.</span>
+        </div>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="review-panel" class="panel review-panel" aria-labelledby="review-title" hidden>
+      <h2 id="review-title">Review faces and text</h2>
+      <p class="note">Check the detected regions before scoring. Use Review possible text to keep uncertain readings, Add text for missed text, or No readable text to clear all text boxes. Regions stay in this tab.</p>
+      <div id="reviews"></div>
+      <div class="actions">
+        <button type="submit" form="experiment" id="run" class="primary" disabled>Run experiments</button>
+        <button type="button" id="stop" hidden>Stop</button>
+        <button type="button" id="retry" hidden>Resume incomplete results</button>
+        <span class="note">Reconstruction calls use your OpenRouter account and may incur charges.</span>
+      </div>
+      <p id="run-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="outcome" aria-labelledby="outcome-title" hidden>
+      <div class="panel-heading outcome-heading">
+        <h2 id="outcome-title">Results</h2>
+        <div class="result-actions"><a href="#measures">How scoring works</a><button type="button" id="export-report" disabled>Download report</button></div>
+      </div>
+      <p id="report-status" class="status" role="status" aria-live="polite"></p>
+      <section class="panel aggregate" id="aggregate" aria-label="Dataset rankings" hidden></section>
+      <div id="results"></div>
+    </section>
+    <details class="panel measures" id="measures">
+      <summary>How scoring works</summary>
+      <p><strong>Whole-image SSIM</strong> measures luminance, contrast and structure across the frame with an 11 × 11 Gaussian window. Higher is better, and identical images score 1. Small signs and logos can contribute little to the score.</p>
+      <p><strong>Mean ΔE OK</strong> measures perceptual color distance in Oklab, averaged over corresponding pixels and scaled by 100. Lower is better, and identical colors score 0. It breaks SSIM ties. These scores compare aligned pixels and are sensitive to shifts in composition.</p>
+      <p>Both images are fitted without stretching to the original aspect ratio at a 256-pixel long edge. A neutral gray fills any unused area and transparent pixels. Rankings use unrounded mean SSIM, then mean ΔE OK, over images scored by every enabled method. Tied winners split win credit equally.</p>
+      <p><strong>Face fidelity</strong> compares matching face crops with LPIPS v0.1 SqueezeNet. Eye landmarks align the crops when available. Each matched face scores 1 ÷ (1 + LPIPS), and a confirmed missing face scores 0. Ambiguous or missing matches require review. Higher mean face similarity is better.</p>
+      <p><strong>Reviewed text CER</strong> counts insertions, deletions and substitutions within the scored text regions, divided by the number of reviewed original characters. Unpaired OCR readings appear separately for inspection. Lower is better and rates can exceed 100% when a matched reading has many extra characters.</p>
+      <p>Each dataset metric uses images with scores from every enabled method. Each image has equal weight. Images without marked faces or recognized reference text are excluded from the corresponding ranking.</p>
+      <p>Input sizes count image bytes and UTF-8 description bytes before transport encoding. Fixed reconstruction instructions are excluded.</p>
+    </details>
+  </main>
+  <script type="module" src="/research/assets/research.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+Title: Two Young Children Playing with Building Bricks on a Living Room Rug
+
+Create a photorealistic, candid smartphone photo in vertical 3:4 format (1728×2304). The camera is at standing-adult height, angled down, with a wide-normal lens. Indoor daylight comes from a window at the upper left, mixed with warm room tones. Detail and depth of field are good. The window is nearly blown out, shadows under the table are deep, and there is slight phone sharpening and mild noise. It is a lived-in, cluttered home, not a tidy studio or catalogue scene. Coordinates below are percentages from the left (x) and top (y). HEX values are single pixel samples, so keep natural shading and texture around them.
+
+**Reference images** (tiny and heavily compressed; copy their layout, shapes and identity as accurately as possible, and take fine detail from this text):
+- **full.webp** (whole frame): overall composition.
+- **boy_face_1.webp** (x27–45.5, y32.5–48.5): copy his head tilt, face and hair. He looks over his shoulder into the camera with large brown eyes, round flushed cheeks, a small nose and slightly parted lips showing a hint of teeth. His ear is prominent on the left side of the head. Straight fringe with separate strands falls on the forehead. Compression loses the eye catchlights, hair strands and teeth.
+- **girl_face_2.webp** (x64–82, y25–40): copy her face and hairstyle. She looks straight at the camera with dark brown eyes and a faint closed-mouth smile. Her hair is loosely pulled back, with a small messy knot on top right, wispy bangs and stray strands by both cheeks. Compression loses the flyaways, lashes and lip detail.
+- **girl_shirt_3.webp** (x62–80, y43–55): copy the faded shirt print. It has a dark gray square with a cartoon-like figure and starburst shapes on the left, a pale pink panel with line drawing on the right, and wrinkled colored stripes below. The exact characters are unclear; do not invent a logo or text.
+- **boy_pajamas_4.webp** (x8–43, y44–75): copy his pose and dinosaur pattern. Compression loses the individual dinosaur spikes and cuffs.
+- **bricks_right_5.webp** (x53–92, y62–87): copy the main brick build, red car and loose pieces. Studs and small parts are lost in compression.
+- **bricks_left_6.webp** (x23–44, y76.5–89.5): copy the left pile. Studs, gray round parts and tiny pieces are lost in compression.
+
+**Boy** (x0–52, y33–75): a preschool-aged child sitting on folded legs, body facing right, head turned to the camera. Hair is light brown to dark blond (#604D40 in shade, lighter golden highlights). Cheek and skin sample #B19080. He wears two-piece long-sleeved blue pajamas (#505D6C in shade, lighter blue #7A96BC in light areas), printed with dinosaurs in navy (#242A37), pale mint and cream-tan. Collar and cuffs are solid navy. One bare foot sticks out at far left (x0–11, y69–75). Both hands reach right to a small black, yellow and white wheeled brick vehicle (x44–52, y64–70).
+
+**Girl** (x47–87, y25–66): a slightly older child sitting cross-legged, facing the camera. Hair is brown (#3F2C1C in darker parts) with lighter strands. Skin is warm (#A16A4A in a shaded spot, lighter on the face). She wears a short-sleeved pastel tie-dye T-shirt in white, pale aqua (#95AFBD) and pink. Her leggings are mismatched by design or color-block: the leg on image-left is dark charcoal (#3C3834, #535259) with small colorful animal shapes, and the other is pale pink-white (#C79C95 in one spot) with coral-pink shapes. Bare feet. Both hands hold a small tan, blue and black toy off-road car (x58–65, y55–59).
+
+**Rug** (covers most of y33–100): a worn, faded vintage Persian-style rug in cream-beige (#B0926F, #957951), with muted rust (#99654C) and dusty blue-gray ornamental borders and soft pile. Its front-right edge runs diagonally, exposing orange-brown wood parquet (#A76936) at the right and bottom-left corners. The rug is not bright, new or plain.
+
+**Bricks and toys on the rug:**
+- A red toy sports car (x56–62, y63–66; shadow #540B06) sits at the end of a gray strip.
+- A long irregular build (x57–74, y66–80) has black wheels and white, orange, yellow, blue and red bricks.
+- To its right are two green plates (#3D4015 in a dark spot), a blue square plate (x75–85, y81–86, #1266B4), a small loose tire and a yellow four-wheeled chassis (x85–92, y73–78).
+- Lower center has a light blue brick (#4BA3D3), a yellow brick, an orange brick (x64–68, y82–87, #F48212) and a mixed green, red and gray cluster.
+- The left pile has a black plate (#050506), a red plate (#DD2E18), white, yellow, blue, green and brown bricks, two gray round parts and a cream piece.
+- A few tiny red, yellow and green bricks are scattered between.
+- An orange, yellow, blue and white brick truck and a building (x37–50, y50–57) sit between the children.
+- A tiny black piece lies near x58, y46.
+
+**Coffee table** (x0–52, y25–49): a rectangular brown wood top (#AA7F4C) on a thin black metal frame, with a black mesh lower shelf.
+- On top are three black remotes (x12–27, y25–29), part of a phone, and a clear water bottle (x27–32, y21–31) with a teal lid (#295C66), white spout and small colorful decorations.
+- Also on top are a messy stack of envelopes and papers (x32–49, y26–30) and a small square coaster.
+- A crinkled patterned plastic bag and a roll-like object (identity uncertain) sit on the lower shelf.
+
+**Sofa** (x16–90, y10–37): a two-seat oatmeal-taupe woven fabric sofa (#968980, #927967, #8B7355) with square arms.
+- A rumpled cream knit blanket (#A7A09A in shade) is heaped across the middle.
+- A flat cushion (#A2A09D) lies on the left, and a tilted square cushion leans on the right.
+- A black case-like object (x29–37, y7.5–16) stands behind the left end.
+
+**Upper left:**
+- A dark-framed window (x0–16, y0–12) shows a pale brick building and bare branches.
+- A gray metal folding drying rack (x0–12, y6–34) holds dark clothes.
+- A dark wood chair with a pale seat (x4–23, y17–25) has a navy jacket (#0F121A in the dark folds) and a gray garment (#484341 in shade) draped on its back.
+- A floor lamp with a thin brass pole and white dome shade (x20–26, y0–17) stands beside the window.
+
+**Wall:** plain warm off-white (#CABBAE, more tan #BCA27A at right). Only the bottom edges of two dark picture frames show at the top (x47–75, y0–1).
+
+**Right side:**
+- A woven seagrass basket (x85–100, y29–40) overflows with colorful plastic toys: purple ring, yellow frame, blue vehicle, orange pieces and a green toy.
+- A multicolored block puzzle cube (x83–91, y35–41) stands in front of it.
+- Two fuzzy-lined dusty-pink or pale slippers (x85–100, y40–46) lie apart on the floor.
+
+Keep the clutter, uneven brick placement, fabric wrinkles and rug wear. Do not add adults, pets, a television, readable text, watermarks or extra limbs.
