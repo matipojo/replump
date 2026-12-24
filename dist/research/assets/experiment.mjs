@@ -1,10 +1,14 @@
-import {analyzeRecipe,createRecipeTools,outputImage,responseText} from '/image-recipe.mjs';
-import {encodeReference} from '/reference-encoding.mjs';
-import {ensurePromptTitle,fileTitle} from '/sessions.mjs';
-import {fitImage} from '/workflow.mjs';
+import {analyzeRecipe,createRecipeTools,outputImage,responseText} from '../../image-recipe.mjs';
+import {encodeReference} from '../../reference-encoding.mjs';
+import {ensurePromptTitle,fileTitle} from '../../sessions.mjs';
+import {fitImage} from '../../workflow.mjs';
+import {attributionHeaders} from '../../openrouter.mjs';
 import {limitPrompt,countWords} from './methods.mjs';
+import {buildModelRequest} from './model-request.mjs';
+import {loadExperiments} from './storage.mjs';
 import {preparePixels,comparePixels} from './similarity.mjs';
 
+const openRouter='https://openrouter.ai/api/v1';
 const full={x:0,y:0,width:100,height:100};
 const metricEdge=256;
 const utf8=new TextEncoder();
@@ -100,10 +104,13 @@ function metricPixels(image,width,height) {
   return preparePixels(context.getImageData(0,0,width,height));
 }
 
-export async function requestModel(body,key,signal) {
-  const response=await fetch('/research/api/model',{
-    method:'POST',headers:{'Content-Type':'application/json','X-Replump-OpenRouter-Key':key},
-    body:JSON.stringify(body),signal,
+export async function requestModel(payload,key,signal) {
+  const catalog=payload.operation==='catalog';
+  const body=catalog?undefined:JSON.stringify(buildModelRequest(payload,loadExperiments()));
+  const response=await fetch(openRouter+(catalog?'/models':'/chat/completions'),{
+    method:body?'POST':'GET',
+    headers:{...attributionHeaders,Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},
+    body,signal,
   });
   const result=await response.json().catch(()=>null);
   if (!response.ok || result?.error || !result) {

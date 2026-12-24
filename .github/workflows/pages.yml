@@ -25,14 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
       - run: npm test
-      # The Worker bundle embeds the owner-only research UI, so keep it off the public site.
-      - name: Stage static site
-        run: |
-          rm -rf dist/server
-          touch dist/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

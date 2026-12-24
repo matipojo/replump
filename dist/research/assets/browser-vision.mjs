@@ -44,10 +44,10 @@ function getOrt() {
 
 function getLpips() {
   lpipsPromise ??=(async()=>{
-    const [ort,response]=await Promise.all([getOrt(),fetch('/research/assets/lpips-squeeze.json')]);
+    const [ort,response]=await Promise.all([getOrt(),fetch(new URL('./lpips-squeeze.json',import.meta.url))]);
     if (!response.ok) throw Error('LPIPS weights could not be loaded.');
     const weights=await response.json();
-    const model=await ort.InferenceSession.create('/research/assets/lpips-squeeze.onnx',{executionProviders:['wasm']});
+    const model=await ort.InferenceSession.create(new URL('./lpips-squeeze.onnx',import.meta.url).href,{executionProviders:['wasm']});
     return {ort,model,weights};
   })().catch(error=>{lpipsPromise=null;throw error});
   return lpipsPromise;

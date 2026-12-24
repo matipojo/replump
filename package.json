@@ -2,11 +2,8 @@
   "name": "replump",
   "private": true,
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "npm run build && node --test"
-  },
-  "devDependencies": {
-    "esbuild": "0.28.2"
+    "start": "python3 -m http.server 8000 -d dist",
+    "test": "node --test"
   },
   "type": "module"
 }

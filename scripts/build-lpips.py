@@ -70,7 +70,7 @@ def main():
     calibrated = torch.load(sys.argv[2], map_location='cpu', weights_only=True)
     model = SqueezeFeatures().eval()
     model.load_state_dict({key: value for key, value in backbone.items() if key.startswith('features.')})
-    root = Path(__file__).resolve().parents[1] / 'research'
+    root = Path(__file__).resolve().parents[1] / 'dist/research/assets'
     destination = root / 'lpips-squeeze.onnx'
     with torch.inference_mode():
         torch.onnx.export(

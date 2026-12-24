@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Research | RePlump</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/research/assets/research.css">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../research/assets/research.css">
 </head>
 <body>
   <header class="topbar">
-    <a href="/#/welcome" class="brand"><img src="/brand.svg" alt="" width="46" height="40">RePlump</a>
-    <nav aria-label="Research navigation"><a href="/research" aria-current="page">Research</a><a href="/research/admin">Experiment settings</a></nav>
+    <a href="../#/welcome" class="brand"><img src="../brand.svg" alt="" width="46" height="40">RePlump</a>
+    <nav aria-label="Research navigation"><a href="../research/" aria-current="page">Research</a><a href="../research/admin/">Experiment settings</a></nav>
   </header>
   <main class="wrap">
     <header class="page-heading">
@@ -19,7 +19,7 @@
       <p>Compare image structure, faces and text across the experiments enabled in settings.</p>
     </header>
     <section class="panel" aria-labelledby="setup-title">
-      <div class="panel-heading"><h2 id="setup-title">Set up a research run</h2><a href="/research/admin">Configure experiments</a></div>
+      <div class="panel-heading"><h2 id="setup-title">Set up a research run</h2><a href="../research/admin/">Configure experiments</a></div>
       <div class="enabled" id="enabled" aria-label="Enabled experiments"></div>
       <form id="experiment">
         <div class="controls">
@@ -35,7 +35,7 @@
             <select id="generation" disabled><option>Loading models…</option></select>
           </div>
         </div>
-        <p id="connection" class="note" hidden>Use your existing OpenRouter connection for model calls. <a href="/#/welcome/settings" target="_blank" rel="noopener">Open connection settings</a> and <button id="reload-models" type="button" class="link-button">reload models</button>.</p>
+        <p id="connection" class="note" hidden>Use your existing OpenRouter connection for model calls. <a href="../#/welcome/settings" target="_blank" rel="noopener">Open connection settings</a> and <button id="reload-models" type="button" class="link-button">reload models</button>.</p>
         <div class="actions">
           <button type="button" id="review" class="primary" disabled>Review originals</button>
           <span class="note">Face detection and text recognition run in your browser.</span>
@@ -75,6 +75,6 @@
       <p>Input sizes count image bytes and UTF-8 description bytes before transport encoding. Fixed reconstruction instructions are excluded.</p>
     </details>
   </main>
-  <script type="module" src="/research/assets/research.mjs"></script>
+  <script type="module" src="../research/assets/research.mjs"></script>
 </body>
 </html>

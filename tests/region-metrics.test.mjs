@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {imageBox,matchRegions,textAccuracy,metricWinners,metricRanking} from '../research/region-metrics.mjs';
+import {imageBox,matchRegions,textAccuracy,metricWinners,metricRanking} from '../dist/research/assets/region-metrics.mjs';
 
 const region=(x,text)=>({box:{x,y:.2,width:.18,height:.14},text});
 

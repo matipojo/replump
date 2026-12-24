@@ -1,7 +1,8 @@
-import {defaultRecipeInstructions} from '/image-recipe.mjs';
+import {defaultRecipeInstructions} from '../../image-recipe.mjs';
 import {descriptionPresets,descriptionInstructions,parseExperiments,newExperimentOptions,optionLimits} from './methods.mjs';
 import {button,element} from './annotations.mjs';
 import {watchRunEvents} from './run-events.mjs';
+import {loadExperiments,saveExperiments} from './storage.mjs';
 
 const $=id=>document.getElementById(id);
 const form=$('settings'), options=$('method-options'), save=$('save'), status=$('status');
@@ -164,15 +165,6 @@ function fill(experiments) {
   updateOrder();
 }
 
-async function settings(payload) {
-  const response=await fetch('/research/api/settings',payload===undefined?undefined:{
-    method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
-  });
-  const value=await response.json();
-  if (!response.ok) throw Error(value.error);
-  return value.experiments;
-}
-
 function configuredDraft() {
   return parseExperiments(entries.map(entry=>entry.value()));
 }
@@ -234,9 +226,9 @@ $('example-json').onclick=()=>{
   message(jsonStatus,'Example ready. Load it into the editor to preview the experiments.');
 };
 
-async function load() {
+function load() {
   try {
-    fill(await settings());
+    fill(loadExperiments());
     options.disabled=save.disabled=$('json-actions').disabled=false;
     message(status,'');
   } catch (error) {
@@ -244,7 +236,7 @@ async function load() {
   }
 }
 
-form.onsubmit=async event=>{
+form.onsubmit=event=>{
   event.preventDefault();
   let experiments;
   try {
@@ -256,7 +248,7 @@ form.onsubmit=async event=>{
   options.disabled=save.disabled=$('json-actions').disabled=true;
   message(status,'Saving experiments…');
   try {
-    const saved=await settings({experiments});
+    const saved=saveExperiments(experiments);
     const active=saved.filter(item=>item.enabled).length;
     message(status,'Saved '+saved.length+' experiments. '+active+' enabled for Research.');
   } catch (error) {
@@ -267,4 +259,4 @@ form.onsubmit=async event=>{
 };
 
 watchRunEvents($('run-events'),$('events-list'),$('events-status'));
-await load();
+load();

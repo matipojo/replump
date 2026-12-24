@@ -1,6 +1,6 @@
-import {defaultModels,isRecentModel} from '/sessions.mjs';
-import {isBatchVariant} from '/model-pricing.mjs';
-import {defaultRecipeInstructions} from '/image-recipe.mjs';
+import {defaultModels,isRecentModel} from '../../sessions.mjs';
+import {isBatchVariant} from '../../model-pricing.mjs';
+import {defaultRecipeInstructions} from '../../image-recipe.mjs';
 import {countWords} from './methods.mjs';
 import {makeExperiment,requestModel,bytes,imageFrom,canvas} from './experiment.mjs';
 import {imageWinners,datasetRanking} from './similarity.mjs';
@@ -10,6 +10,7 @@ import {metricRanking,metricWinners} from './region-metrics.mjs';
 import {faceDetails,textDetails,percent} from './region-results.mjs';
 import {renderResearchReport} from './report.mjs';
 import {publishRunEvents} from './run-events.mjs';
+import {loadExperiments} from './storage.mjs';
 
 const $=id=>document.getElementById(id);
 const label=id=>runOptions.labels[id];
@@ -47,11 +48,8 @@ function refreshControls() {
   $('export-report').disabled=busy || !runOptions || !rows.some(row=>row.results.length);
 }
 
-async function refreshSettings() {
-  const response=await fetch('/research/api/settings');
-  const value=await response.json();
-  if (!response.ok) throw Error(value.error);
-  experiments=value.experiments;
+function refreshSettings() {
+  experiments=loadExperiments();
   enabled=experiments.filter(item=>item.enabled);
   $('enabled').replaceChildren(...enabled.map(({name})=>node('span','tag',name)));
   if (!enabled.length) $('enabled').append(node('span','note','Enable an experiment in settings.'));
@@ -398,7 +396,7 @@ async function runRows() {
   const total=rows.length*runMethods.length;
   const completed=()=>rows.reduce((sum,row)=>sum+row.results.filter(result=>result.score).length,0);
   const {runId}=runOptions;
-  const started=publishRunEvents([{type:'run.started',runId,completed:completed(),total,status:'running'}]);
+  publishRunEvents([{type:'run.started',runId,completed:completed(),total,status:'running'}]);
   const awaitingReview=result=>Boolean(result.evaluation?.face?.pairs.some(pair=>pair.review));
   let finalStatus='failed';
   try {
@@ -473,8 +471,7 @@ async function runRows() {
     });
     finish.push({type:'run.finished',runId,completed:completed(),total,status:finalStatus,
       pendingFaceReview:rows.some(row=>row.results.some(awaitingReview))});
-    await started;
-    if (!(await publishRunEvents(finish))) $('run-status').textContent+=' Run event delivery failed.';
+    if (!publishRunEvents(finish)) $('run-status').textContent+=' Run events could not be saved in this browser.';
     controller=null;
     refreshControls();
   }
@@ -506,7 +503,7 @@ $('experiment').onsubmit=async event=>{
   starting=true;
   refreshControls();
   try {
-    await refreshSettings();
+    refreshSettings();
     if (!enabled.length) return;
     const analysisModel=$('analysis').value;
     const imageModel=$('generation').value;
@@ -535,7 +532,7 @@ $('experiment').onsubmit=async event=>{
 };
 
 try {
-  await refreshSettings();
+  refreshSettings();
   await loadModels();
 } catch (error) {
   status(error.message,true);

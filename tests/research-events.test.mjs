@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseExperiments,newExperimentOptions} from '../research/methods.mjs';
+import {parseExperiments,newExperimentOptions} from '../dist/research/assets/methods.mjs';
 
 test('experiment JSON accepts named minimal drafts, fills defaults and keeps stable IDs on round trip',()=>{
   const imported=parseExperiments({experiments:[
@@ -16,51 +16,25 @@ test('experiment JSON accepts named minimal drafts, fills defaults and keeps sta
   assert.throws(()=>parseExperiments([{name:'missing prompt',options:{includeDescription:true,preset:'custom'}}]),/invalid/);
 });
 
-test('an owner can publish idempotent events and listen using SSE or a JSON cursor',async()=>{
-  const {default:worker}=await import('../dist/server/index.js');
-  const site='https://replump.example';
-  const owner={'oai-authenticated-user-id':'owner-test','oai-authenticated-user-email':'owner@example.com'};
-  const box=new Map();
-  const db={
-    prepare(sql) {
-      const query=after=>({all:async()=>{
-        const results=Array.from(box.values()).filter(row=>after===undefined || row.sequence>after);
-        return {results:after===undefined?results.reverse():results};
-      }});
-      if (sql.startsWith('SELECT')) return {...query(),bind:after=>query(after)};
-      return {bind:(id,event_json)=>({run:()=>{if (!box.has(id)) box.set(id,{sequence:box.size+1,created_at:'2026-12-24T00:00:00Z',event_json})}})};
-    },
-    batch:statements=>statements.forEach(statement=>statement.run()),
-  };
-  const env={DB:db,RESEARCH_OWNER_EMAIL:'owner@example.com'};
-  const url=site+'/research/api/events';
-  const event={id:'stop-once',type:'experiment.finished',runId:'run-a',experimentId:'signs',
-    experimentName:'Sign crop test',completed:2,total:4,status:'stopped',pendingFaceReview:true};
-  const post=events=>worker.fetch(new Request(url,{
-    method:'POST',headers:{...owner,Origin:site,'Content-Type':'application/json'},body:JSON.stringify({events}),
-  }),env);
-  assert.equal((await post([event])).status,200);
-  assert.equal((await post([event])).status,200);
-  assert.equal((await post([{...event,completed:6}])).status,400);
-  assert.equal((await worker.fetch(new Request(url),env)).status,401);
-  const json=await worker.fetch(new Request(url+'?after=0',{headers:owner}),env);
-  const {events}=await json.json();
-  assert.equal(events.length,1);
-  assert.equal(events[0].type,'experiment.finished');
-  assert.equal(events[0].status,'stopped');
-  assert.equal(events[0].pendingFaceReview,true);
+test('experiments and run events persist in browser storage',async t=>{
+  const values=new Map();
+  globalThis.localStorage={getItem:key=>values.get(key) ?? null,setItem:(key,value)=>values.set(key,String(value))};
+  t.after(()=>{delete globalThis.localStorage});
+  const {loadExperiments,saveExperiments,appendEvents,readEvents}=await import('../dist/research/assets/storage.mjs');
 
-  const stream=await worker.fetch(new Request(url+'?after=0',{headers:{...owner,Accept:'text/event-stream'}}),env);
-  assert.match(stream.headers.get('content-type'),/text\/event-stream/);
-  const reader=stream.body.getReader();
-  try {
-    const first=await reader.read();
-    assert.match(new TextDecoder().decode(first.value),/connected/);
-    const second=await reader.read();
-    const text=new TextDecoder().decode(second.value);
-    assert.match(text,/id: 1\nevent: experiment\.finished/);
-    assert.match(text,/"experimentName":"Sign crop test"/);
-  } finally {
-    await reader.cancel();
-  }
+  assert.equal(loadExperiments().filter(item=>item.enabled).length,4);
+  assert.deepEqual(parseExperiments(loadExperiments()),loadExperiments());
+  const saved=saveExperiments([{id:'signs',name:'Signs'}]);
+  assert.deepEqual(loadExperiments(),saved);
+  assert.throws(()=>saveExperiments([{name:''}]),/needs a name/);
+  assert.deepEqual(loadExperiments(),saved);
+  saveExperiments([]);
+  assert.deepEqual(loadExperiments(),[]);
+
+  assert.deepEqual(readEvents(),[]);
+  for (let index=0;index<30;index++) appendEvents([{type:'run.started',runId:'a'+index},{type:'run.finished',runId:'a'+index}]);
+  const events=readEvents();
+  assert.equal(events.length,50);
+  assert.equal(events.at(-1).sequence,60);
+  assert.equal(events.at(-1).runId,'a29');
 });

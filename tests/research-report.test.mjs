@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {newExperimentOptions} from '../research/methods.mjs';
-import {promptExcerpt,renderResearchReport} from '../research/report.mjs';
+import {newExperimentOptions} from '../dist/research/assets/methods.mjs';
+import {promptExcerpt,renderResearchReport} from '../dist/research/assets/report.mjs';
 
 test('long prompts show the beginning, center and end even when returned as one long line',()=>{
   const lines=Array.from({length:21},(_,i)=>'Line '+(i+1));

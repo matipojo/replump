@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {agreesWithOcrCrop,readableOcrCandidate,distinctTextRegions,worthReviewing} from '../research/ocr-quality.mjs';
-import {textComponents} from '../research/scene-text-geometry.mjs';
+import {agreesWithOcrCrop,readableOcrCandidate,distinctTextRegions,worthReviewing} from '../dist/research/assets/ocr-quality.mjs';
+import {textComponents} from '../dist/research/assets/scene-text-geometry.mjs';
 
 const line=(text,confidence,words=[{text,confidence}])=>({text,confidence,words});
 
