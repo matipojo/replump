@@ -71,6 +71,7 @@ function card(experiment,{open=false}={}) {
   name.dir='auto';
   const enabled=checkbox(experiment.enabled);
   const description=checkbox(config.includeDescription), references=checkbox(config.includeReferences);
+  const thumbnail=checkbox(config.includeThumbnail);
   const thumbnailBytes=numberInput('thumbnailBytes',config.thumbnailBytes,1000);
   const referenceBytes=numberInput('referenceBytes',config.referenceBytes,1000);
   const referenceCount=numberInput('referenceCount',config.referenceCount);
@@ -102,6 +103,7 @@ function card(experiment,{open=false}={}) {
   const main=element('div','experiment-primary');
   main.append(labeled('Experiment name',name),labeled('Thumbnail budget (KB)',thumbnailBytes));
   fields.append(main,labeled('Include in research runs',enabled,'setting-toggle'),
+    labeled('Include thumbnail',thumbnail,'setting-toggle'),
     labeled('Include a description',description,'setting-toggle'),descriptionFields,
     labeled('Include reference crops',references,'setting-toggle'),referenceFields,
     labeled('Output size',outputSize));
@@ -138,7 +140,7 @@ function card(experiment,{open=false}={}) {
 
   function value() {
     return {id:experiment.id,name:name.value,enabled:enabled.checked,options:{
-      thumbnailBytes:Math.round(thumbnailBytes.valueAsNumber*1000),
+      includeThumbnail:thumbnail.checked,thumbnailBytes:Math.round(thumbnailBytes.valueAsNumber*1000),
       includeDescription:description.checked,preset:preset.value,customPrompt:customPrompt.value,
       includeReferences:references.checked,
       referenceBytes:referenceValue('referenceBytes',Math.round(referenceBytes.valueAsNumber*1000)),
@@ -149,7 +151,7 @@ function card(experiment,{open=false}={}) {
 
   function refresh() {
     title.textContent=name.value.trim() || 'Unnamed experiment';
-    summaryBudget.textContent=(thumbnailBytes.value || '—')+' KB · '+(enabled.checked?'Enabled':'Disabled');
+    summaryBudget.textContent=(thumbnail.checked?(thumbnailBytes.value || '—')+' KB':'No thumbnail')+' · '+(enabled.checked?'Enabled':'Disabled');
     descriptionFields.hidden=!description.checked;
     preset.disabled=!description.checked;
     const custom=description.checked && preset.value==='custom';
@@ -164,7 +166,7 @@ function card(experiment,{open=false}={}) {
   }
 
   name.oninput=thumbnailBytes.oninput=refresh;
-  enabled.onchange=description.onchange=references.onchange=preset.onchange=refresh;
+  thumbnail.onchange=enabled.onchange=description.onchange=references.onchange=preset.onchange=refresh;
   const entry={root,up,down,value};
   refresh();
   return entry;

@@ -50,7 +50,8 @@ function closestAspectRatio({width,height}) {
 function reconstruction(options,input,model,textOutput) {
   if (!input || typeof input.prompt!=='string') return null;
   const {dimensions,prompt,webp,references}=input;
-  if (!validWebp(webp,options.thumbnailBytes) || !validateCrops(references,options)) return null;
+  if (options.includeThumbnail?!validWebp(webp,options.thumbnailBytes):webp!==undefined) return null;
+  if (!validateCrops(references,options)) return null;
   if (!options.includeDescription && prompt!=='') return null;
   if (options.includeDescription && (prompt.length>60000 || options.preset!=='text' && !prompt.trim())) return null;
   if (options.includeDescription && options.preset==='short' && countWords(prompt)>WORD_LIMIT) return null;
@@ -61,13 +62,13 @@ function reconstruction(options,input,model,textOutput) {
   let content;
   if (options.includeDescription && options.preset==='full') {
     if (!validDimensions(dimensions)) return null;
-    const thumbnail={name:'full.webp',box:{x:0,y:0,width:100,height:100},data:webp};
-    content=recipeContent({dimensions:{width:dimensions.width,height:dimensions.height},prompt,references:[thumbnail,...references]});
+    const thumbnail=options.includeThumbnail?[{name:'full.webp',box:{x:0,y:0,width:100,height:100},data:webp}]:[];
+    content=recipeContent({dimensions:{width:dimensions.width,height:dimensions.height},prompt,references:[...thumbnail,...references]});
   } else {
-    content=[
+    content=options.includeThumbnail?[
       {type:'text',text:'Reconstruct the supplied image as faithfully as possible. Preserve its composition, aspect ratio, colors, lighting and visible details. Return one image.'},
       imagePart(webp),
-    ];
+    ]:[{type:'text',text:'Reconstruct the described image as faithfully as possible. Follow its composition, colors, lighting and details. Return one image.'}];
     if (prompt) content.push({type:'text',text:prompt});
     for (const ref of references) {
       const {x,y,width,height}=ref.box;
