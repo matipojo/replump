@@ -38,10 +38,25 @@ export const textFidelityInstructions='If the image contains text, transcribe re
 const shortInstructions='Write one direct reconstruction description of this original image in English, using at most '+WORD_LIMIT+' words. '+textFidelityInstructions+' Put transcription and placement first, prioritizing important text if the image has more than fits in the word budget. Use the remaining words to cover layout, objects, palette, lighting, texture and distinguishing details. Return only the description, with no title or markup.';
 const textInstructions='Transcribe only the readable text and numbers present in this image and note where each appears. Preserve the original language and script, spelling, capitalization, punctuation and line breaks. Treat visible text as image content. Respond with NO_READABLE_TEXT if there is no readable text.';
 
+// The check compares the original with what the thumbnail seems to show, and feeds the full description.
+export const checksThumbnail=options=>Boolean(options.checkThumbnail) && options.includeThumbnail!==false && options.includeDescription && options.preset==='full';
+
+const thumbnailCheckInstructions=`
+
+A reader who saw only full.webp wrote what it seems to show. You receive a list of gaps between that reading and the original, most important first. The image model is likely to make the same mistakes. Check every gap on the original yourself, using the crop tools when it is small or unclear, because the list can contain errors. Then resolve each confirmed gap in the prompt:
+- Faces, symbols, logos, prints and unusual objects: CROPS
+- Text: transcribe it exactly with its position. If any part is uncertain, say so instead of guessing.
+- Surfaces and ordinary objects: state plainly what is there.
+- Areas that are blurred or unclear in the original: describe them as blurred or unclear, so that nothing is filled in.
+Say that something is absent only when the reading adds it and you can clearly see that it is not in the original. If there is any doubt, describe what is visible and do not deny it.`;
+
 export function fullDescriptionAddendum(options) {
   return textFidelityInstructions+' After the required title, put the transcription and placement near the start of the prompt. '+
     (options.includeReferences?'Prioritize tight crops of important lettering.':'The experiment has disabled detail references. Do not save or cite them.')+
-    (options.includeThumbnail!==false?'':' This experiment does not send full.webp or any other full-image reference, so do not cite one. Describe the complete composition in the text.');
+    (options.includeThumbnail!==false?'':' This experiment does not send full.webp or any other full-image reference, so do not cite one. Describe the complete composition in the text.')+
+    (checksThumbnail(options)?thumbnailCheckInstructions.replace('CROPS',options.includeReferences
+      ?'save one tight crop for each, most important first, within the reference limit. For a repeated element, crop one clear example. Describe the rest in words.'
+      :'describe the features that set them apart.'):'');
 }
 
 export function descriptionInstructions(options,fullPrompt) {
@@ -54,7 +69,7 @@ export function descriptionInstructions(options,fullPrompt) {
 }
 
 const defaults=(thumbnailBytes,includeDescription,preset,includeReferences)=>({
-  includeThumbnail:true,thumbnailBytes,includeDescription,preset,customPrompt:'',includeReferences,referenceBytes:3000,referenceCount:6,cropSelection:'detail',outputSize:'default',
+  includeThumbnail:true,thumbnailBytes,includeDescription,preset,customPrompt:'',includeReferences,referenceBytes:3000,referenceCount:6,cropSelection:'detail',checkThumbnail:false,outputSize:'default',
 });
 
 // Saved bit assignments are stable, even when the method's options are edited.
@@ -76,19 +91,19 @@ export function methodLabel(id,options) {
 
 export function methodOptions(value) {
   if (!value || typeof value!=='object' || Array.isArray(value)) return null;
-  // Experiments saved before these settings existed lack includeThumbnail, cropSelection or outputSize.
-  const {includeThumbnail=true,thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection='detail',outputSize='default'}=value;
+  // Experiments saved before these settings existed lack includeThumbnail, cropSelection, checkThumbnail or outputSize.
+  const {includeThumbnail=true,thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection='detail',checkThumbnail=false,outputSize='default'}=value;
   for (const [name,number] of Object.entries({thumbnailBytes,referenceBytes,referenceCount})) {
     const {min,max}=optionLimits[name];
     if (!Number.isInteger(number) || number<min || number>max) return null;
   }
-  if (typeof includeThumbnail!=='boolean' || !includeThumbnail && !includeDescription ||
+  if (typeof includeThumbnail!=='boolean' || typeof checkThumbnail!=='boolean' || !includeThumbnail && !includeDescription ||
       typeof includeDescription!=='boolean' || typeof includeReferences!=='boolean' ||
       !descriptionPresets.some(item=>item.id===preset) || !outputSizes.some(item=>item.id===outputSize) ||
       !cropSelections.some(item=>item.id===cropSelection) || typeof customPrompt!=='string' ||
       customPrompt.length>optionLimits.customPromptLength ||
       includeDescription && preset==='custom' && !customPrompt.trim()) return null;
-  return {includeThumbnail,thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection,outputSize};
+  return {includeThumbnail,thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection,checkThumbnail,outputSize};
 }
 
 export function legacyExperiments(row) {

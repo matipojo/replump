@@ -3,7 +3,7 @@ import {encodeReference} from '../../reference-encoding.mjs';
 import {ensurePromptTitle,fileTitle} from '../../sessions.mjs';
 import {fitImage} from '../../workflow.mjs';
 import {attributionHeaders} from '../../openrouter.mjs';
-import {limitPrompt,countWords} from './methods.mjs';
+import {checksThumbnail,limitPrompt,countWords} from './methods.mjs';
 import {buildModelRequest} from './model-request.mjs';
 import {loadExperiments} from './storage.mjs';
 import {preparePixels,comparePixels} from './similarity.mjs';
@@ -138,6 +138,20 @@ export async function makeExperiment(row,options,signal) {
   let analysisImage;
   const source=()=>analysisImage ??=region(undefined,1600).toDataURL('image/jpeg',.94);
 
+  async function answer(operation,method,body,signal) {
+    const response=await modelRequest(operation,method,body,signal);
+    const text=responseText(response.choices?.[0]?.message?.content).trim();
+    if (!text) throw Error('The analysis model returned no thumbnail check.');
+    return text;
+  }
+
+  async function thumbnailCheck(method,thumbnail,signal,progress) {
+    progress('Reading the thumbnail');
+    const reading=await answer('reading',method,{thumbnail:thumbnail.data},signal);
+    progress('Comparing with the original');
+    return {reading,gaps:await answer('gaps',method,{original:source(),reading},signal)};
+  }
+
   async function recipe(method,thumbnail,signal,progress) {
     const settings=methodOptions[method];
     const maxReferences=settings.includeReferences?settings.referenceCount:0;
@@ -147,12 +161,14 @@ export async function makeExperiment(row,options,signal) {
       budget:()=>settings.referenceBytes,maxRefs:()=>maxReferences,
       canvas,boxValid,region,encode:(box,name)=>encode(box,name,settings.referenceBytes),
     });
+    const check=checksThumbnail(settings)?await thumbnailCheck(method,thumbnail,signal,progress):null;
+    progress('Analyzing recipe');
     const description=await analyzeRecipe({
       request:(_path,analysis,signal)=>modelRequest('recipe',method,{analysis},signal),
       model:analysisModel,sessionId:crypto.randomUUID(),signal,runSingleTool,dimensions,maxReferences,
-      flat:region(undefined,1800).toDataURL('image/png'),onRound:round=>progress('Analyzing recipe · round '+round),
+      flat:region(undefined,1800).toDataURL('image/png'),notes:check?'Gaps between the thumbnail reading and the original:\n'+check.gaps:'',onRound:round=>progress('Analyzing recipe · round '+round),
     });
-    return {references:references.slice(1),prompt:ensurePromptTitle(description,fileTitle(row.file.name))};
+    return {references:references.slice(1),prompt:ensurePromptTitle(description,fileTitle(row.file.name)),...(check?{check}:{})};
   }
 
   async function description(method,signal) {
@@ -199,7 +215,6 @@ export async function makeExperiment(row,options,signal) {
     const webp=fullDescription?{...compressed,name:'full.webp'}:compressed;
     const sent=includeThumbnail?{webp}:{};
     if (fullDescription) {
-      progress('Analyzing recipe');
       return {dimensions,...sent,...await recipe(method,webp,signal,progress)};
     }
     let prompt='', references=[];
