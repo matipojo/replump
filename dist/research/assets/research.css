@@ -77,8 +77,8 @@ tbody tr:first-child { background:#1d2d31 }
 .cell.winner { border-color:var(--teal) }
 .cell-heading { display:flex; flex-direction:column; gap:.15rem; padding:.65rem .75rem; min-height:4.25rem }
 .winner-label { color:var(--teal); font-weight:650; font-size:.875rem }
-.picture { width:100%; min-height:9rem; background:#0c1018; display:grid; place-items:center }
-.picture img { width:100%; height:auto; max-height:85vh; object-fit:contain; display:block }
+.picture { width:100%; height:clamp(14rem,45vw,24rem); background:#0c1018; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center }
+.picture img { width:100%; height:100%; object-fit:contain; display:block }
 .picture > span { padding:1rem; text-align:center }
 .cell-data { display:grid; gap:.5rem; padding:.65rem .75rem }
 .metrics { display:flex; flex-wrap:wrap; gap:.35rem }
