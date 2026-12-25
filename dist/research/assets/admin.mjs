@@ -1,5 +1,5 @@
 import {defaultRecipeInstructions} from '../../image-recipe.mjs';
-import {cropSelections,descriptionPresets,descriptionInstructions,outputSizes,selectsCrops,parseExperiments,newExperimentOptions,optionLimits} from './methods.mjs';
+import {checksThumbnail,cropSelections,descriptionPresets,descriptionInstructions,outputSizes,selectsCrops,parseExperiments,newExperimentOptions,optionLimits} from './methods.mjs';
 import {button,element} from './annotations.mjs';
 import {watchRunEvents} from './run-events.mjs';
 import {loadExperiments,saveExperiments} from './storage.mjs';
@@ -79,6 +79,8 @@ function card(experiment,{open=false}={}) {
   const cropSelection=choice(cropSelections,config.cropSelection);
   const selectionField=labeled('Crop selection',cropSelection);
   const outputSize=choice(outputSizes,config.outputSize);
+  const checkThumbnail=checkbox(config.checkThumbnail);
+  const checkField=labeled('Check for thumbnail misreadings',checkThumbnail,'setting-toggle');
   const customPrompt=element('textarea');
   customPrompt.rows=6;
   customPrompt.maxLength=optionLimits.customPromptLength;
@@ -96,7 +98,7 @@ function card(experiment,{open=false}={}) {
   const summary=element('summary','experiment-summary');
   summary.append(title,summaryBudget);
   const descriptionFields=element('div','setting-group');
-  descriptionFields.append(labeled('Description preset',preset),customField,promptPreview);
+  descriptionFields.append(labeled('Description preset',preset),checkField,customField,promptPreview);
   const referenceFields=element('div','setting-group reference-options');
   referenceFields.append(labeled('Maximum size per crop (KB)',referenceBytes),labeled('Maximum crops',referenceCount),selectionField);
   const fields=element('div','experiment-fields');
@@ -145,7 +147,7 @@ function card(experiment,{open=false}={}) {
       includeReferences:references.checked,
       referenceBytes:referenceValue('referenceBytes',Math.round(referenceBytes.valueAsNumber*1000)),
       referenceCount:referenceValue('referenceCount',referenceCount.valueAsNumber),
-      cropSelection:cropSelection.value,outputSize:outputSize.value,
+      cropSelection:cropSelection.value,checkThumbnail:checkThumbnail.checked,outputSize:outputSize.value,
     }};
   }
 
@@ -155,6 +157,7 @@ function card(experiment,{open=false}={}) {
     descriptionFields.hidden=!description.checked;
     preset.disabled=!description.checked;
     const custom=description.checked && preset.value==='custom';
+    checkField.hidden=!checksThumbnail({...value().options,checkThumbnail:true});
     customField.hidden=!custom;
     customPrompt.disabled=!custom;
     customPrompt.required=custom;
@@ -166,7 +169,7 @@ function card(experiment,{open=false}={}) {
   }
 
   name.oninput=thumbnailBytes.oninput=refresh;
-  thumbnail.onchange=enabled.onchange=description.onchange=references.onchange=preset.onchange=refresh;
+  checkThumbnail.onchange=thumbnail.onchange=enabled.onchange=description.onchange=references.onchange=preset.onchange=refresh;
   const entry={root,up,down,value};
   refresh();
   return entry;

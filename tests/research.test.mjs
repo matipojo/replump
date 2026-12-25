@@ -112,6 +112,30 @@ test('lost-detail crop selection compares the original with the thumbnail',async
   assert.equal(parseExperiments([{name:'Saved earlier',options:older}])[0].options.cropSelection,'detail');
 });
 
+test('the thumbnail check reads the thumbnail alone, then compares the reading with the original',async()=>{
+  const thumbnail='data:image/webp;base64,'+(await demoWebp()).toString('base64');
+  const original='data:image/png;base64,AAAA';
+  const settings={...defaults.recipe,checkThumbnail:true};
+  const send=(operation,payload,options=settings)=>invoke('recipe',operation,payload,{saved:{recipe:options}});
+  const images=body=>body.messages[0].content.filter(part=>part.type==='image_url').map(part=>part.image_url.url);
+  assert.deepEqual(images(send('reading',{thumbnail,original})),[thumbnail]);
+  const gaps=send('gaps',{original,reading:'top left | sign | GUESS'});
+  assert.deepEqual(images(gaps),[original]);
+  assert.match(gaps.messages[0].content.at(-1).text,/top left \| sign \| GUESS/);
+  assert.throws(()=>send('gaps',{original,reading:' '}),/Invalid thumbnail reading/);
+
+  const messages=[{role:'system',content:'Use the Title format.'}];
+  const system=options=>send('recipe',{analysis:{messages}},options).messages[0].content;
+  assert.match(system(settings),/save one tight crop for each/);
+  assert.doesNotMatch(system({...settings,includeReferences:false}),/save one tight crop|CROPS/);
+  for (const options of [defaults.recipe,{...settings,includeThumbnail:false},{...settings,preset:'short'}]) {
+    assert.throws(()=>send('reading',{thumbnail},options),/do not match/);
+  }
+  assert.doesNotMatch(system(defaults.recipe),/gaps/);
+  const {checkThumbnail,...older}=defaults.recipe;
+  assert.equal(parseExperiments([{name:'Saved earlier',options:older}])[0].options.checkThumbnail,false);
+});
+
 test('an experiment can reconstruct without the thumbnail',async()=>{
   const webp='data:image/webp;base64,'+(await demoWebp()).toString('base64');
   const dimensions={width:4,height:3};
