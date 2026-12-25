@@ -40,7 +40,8 @@ const textInstructions='Transcribe only the readable text and numbers present in
 
 export function fullDescriptionAddendum(options) {
   return textFidelityInstructions+' After the required title, put the transcription and placement near the start of the prompt. '+
-    (options.includeReferences?'Prioritize tight crops of important lettering.':'The experiment has disabled detail references. Do not save or cite them.');
+    (options.includeReferences?'Prioritize tight crops of important lettering.':'The experiment has disabled detail references. Do not save or cite them.')+
+    (options.includeThumbnail!==false?'':' This experiment does not send full.webp or any other full-image reference, so do not cite one. Describe the complete composition in the text.');
 }
 
 export function descriptionInstructions(options,fullPrompt) {
@@ -53,7 +54,7 @@ export function descriptionInstructions(options,fullPrompt) {
 }
 
 const defaults=(thumbnailBytes,includeDescription,preset,includeReferences)=>({
-  thumbnailBytes,includeDescription,preset,customPrompt:'',includeReferences,referenceBytes:3000,referenceCount:6,cropSelection:'detail',outputSize:'default',
+  includeThumbnail:true,thumbnailBytes,includeDescription,preset,customPrompt:'',includeReferences,referenceBytes:3000,referenceCount:6,cropSelection:'detail',outputSize:'default',
 });
 
 // Saved bit assignments are stable, even when the method's options are edited.
@@ -75,18 +76,19 @@ export function methodLabel(id,options) {
 
 export function methodOptions(value) {
   if (!value || typeof value!=='object' || Array.isArray(value)) return null;
-  // Experiments saved before these settings existed have no cropSelection or outputSize.
-  const {thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection='detail',outputSize='default'}=value;
+  // Experiments saved before these settings existed lack includeThumbnail, cropSelection or outputSize.
+  const {includeThumbnail=true,thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection='detail',outputSize='default'}=value;
   for (const [name,number] of Object.entries({thumbnailBytes,referenceBytes,referenceCount})) {
     const {min,max}=optionLimits[name];
     if (!Number.isInteger(number) || number<min || number>max) return null;
   }
-  if (typeof includeDescription!=='boolean' || typeof includeReferences!=='boolean' ||
+  if (typeof includeThumbnail!=='boolean' || !includeThumbnail && !includeDescription ||
+      typeof includeDescription!=='boolean' || typeof includeReferences!=='boolean' ||
       !descriptionPresets.some(item=>item.id===preset) || !outputSizes.some(item=>item.id===outputSize) ||
       !cropSelections.some(item=>item.id===cropSelection) || typeof customPrompt!=='string' ||
       customPrompt.length>optionLimits.customPromptLength ||
       includeDescription && preset==='custom' && !customPrompt.trim()) return null;
-  return {thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection,outputSize};
+  return {includeThumbnail,thumbnailBytes,includeDescription,preset,customPrompt,includeReferences,referenceBytes,referenceCount,cropSelection,outputSize};
 }
 
 export function legacyExperiments(row) {
@@ -119,7 +121,7 @@ export function parseExperiments(payload) {
       throw Error(location+' has an unrecognized option. Use Export draft JSON to see all supported fields.');
     }
     const config=methodOptions({...newExperimentOptions,...options});
-    if (!config) throw Error(location+' has an invalid file budget, preset, custom prompt, crop count, crop selection or output size.');
+    if (!config) throw Error(location+' has an invalid file budget, preset, custom prompt, crop count, crop selection or output size, or sends neither a thumbnail nor a description.');
     ids.add(id);
     return {id,name:name.trim(),enabled,options:config};
   });

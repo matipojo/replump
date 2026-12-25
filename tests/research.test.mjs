@@ -112,6 +112,23 @@ test('lost-detail crop selection compares the original with the thumbnail',async
   assert.equal(parseExperiments([{name:'Saved earlier',options:older}])[0].options.cropSelection,'detail');
 });
 
+test('an experiment can reconstruct without the thumbnail',async()=>{
+  const webp='data:image/webp;base64,'+(await demoWebp()).toString('base64');
+  const dimensions={width:4,height:3};
+  for (const [method,preset] of [['webp-text-crops','text'],['recipe','full']]) {
+    const settings={...defaults[method],includeThumbnail:false,includeDescription:true,preset,includeReferences:false};
+    const send=(input,options=settings)=>invoke(method,'reconstruct',{input:{prompt:'A red car.',references:[],dimensions,...input}},{saved:{[method]:options}});
+    const content=send({}).messages[0].content;
+    assert.ok(content.every(part=>part.type==='text'));
+    assert.match(content.map(part=>part.text).join(' '),/A red car\./);
+    assert.throws(()=>send({webp}),/do not match/);
+    assert.throws(()=>send({},{...settings,includeThumbnail:true}),/do not match/);
+  }
+  const {includeThumbnail,...older}=defaults['webp-text-crops'];
+  assert.equal(parseExperiments([{name:'Saved earlier',options:older}])[0].options.includeThumbnail,true);
+  assert.throws(()=>parseExperiments([{name:'Empty',options:{includeThumbnail:false,includeDescription:false}}]),/neither a thumbnail nor a description/);
+});
+
 test('an output size is requested only when an experiment sets one',async()=>{
   const webp='data:image/webp;base64,'+(await demoWebp()).toString('base64');
   const method='webp-25';

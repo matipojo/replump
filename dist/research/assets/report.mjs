@@ -74,7 +74,7 @@ function methodCards(run,fullPrompt) {
     const crops=options.includeReferences?options.referenceCount+' × up to '+bytes(options.referenceBytes):'Off';
     return '<section class="method"><div class="eyeline"><span>'+
       (run.enabled.includes(id)?'Enabled':'Disabled')+'</span></div><h3>'+esc(label(id,run))+'</h3><dl>'+
-      '<dt>Thumbnail budget</dt><dd>'+esc(bytes(options.thumbnailBytes))+'</dd>'+
+      '<dt>Thumbnail budget</dt><dd>'+esc(options.includeThumbnail===false?'Not sent':bytes(options.thumbnailBytes))+'</dd>'+
       '<dt>Description</dt><dd>'+esc(options.includeDescription?preset.label:'Off')+'</dd>'+
       '<dt>Reference crops</dt><dd>'+esc(crops)+'</dd>'+
       (selectsCrops(options)?'<dt>Crop selection</dt><dd>'+esc((cropSelections.find(item=>item.id===options.cropSelection) ?? cropSelections[0]).label)+'</dd>':'')+

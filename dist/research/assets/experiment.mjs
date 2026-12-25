@@ -192,14 +192,15 @@ export async function makeExperiment(row,options,signal) {
   }
 
   async function inputs(method,signal,progress) {
-    const {thumbnailBytes,includeDescription,preset,includeReferences,referenceBytes,referenceCount,cropSelection}=methodOptions[method];
+    const {includeThumbnail,thumbnailBytes,includeDescription,preset,includeReferences,referenceBytes,referenceCount,cropSelection}=methodOptions[method];
     const fullDescription=includeDescription && preset==='full';
     progress('Compressing '+thumbnailBytes/1000+' KB WebP');
     const compressed=await getWebp(thumbnailBytes,signal);
     const webp=fullDescription?{...compressed,name:'full.webp'}:compressed;
+    const sent=includeThumbnail?{webp}:{};
     if (fullDescription) {
       progress('Analyzing recipe');
-      return {dimensions,webp,...await recipe(method,webp,signal,progress)};
+      return {dimensions,...sent,...await recipe(method,webp,signal,progress)};
     }
     let prompt='', references=[];
     if (includeDescription) {
@@ -225,7 +226,7 @@ export async function makeExperiment(row,options,signal) {
       }
       references=crops[budget];
     }
-    return {dimensions,webp,prompt,references};
+    return {dimensions,...sent,prompt,references};
   }
 
   async function reconstruct(method,input,signal) {
